@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Union Bank (05631) - Mock Reminder Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f2f5f8;
+            margin: 0;
+            padding: 16px;
+            color: #222;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .header {
+            background-color: #004a8f;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+        .header span {
+            background: #e31837;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .templates-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 768px) {
+            .templates-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .section {
+            padding: 14px;
+            border: 1px solid #dce3ec;
+            border-radius: 8px;
+            background: #fafbfc;
+        }
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 7px;
+            color: #004a8f;
+            font-size: 13.5px;
+        }
+        textarea {
+            width: 100%;
+            height: 215px;
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.45;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .tags-info {
+            font-size: 12px;
+            color: #555;
+            margin-top: 6px;
+        }
+        .tags-info code {
+            background: #e8eef5;
+            padding: 2px 5px;
+            border-radius: 4px;
+            color: #d63384;
+            font-weight: bold;
+        }
+        .date-shift-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .shift-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-right: 4px;
+        }
+        .shift-btn {
+            padding: 7px 13px;
+            border: 1px solid #004a8f;
+            background: #fff;
+            color: #004a8f;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+        .shift-btn.active {
+            background: #004a8f;
+            color: #fff;
+        }
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0 12px 0;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .stat-box {
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: #eef3f8;
+            color: #004a8f;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .filters {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 7px 12px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .filter-btn.active {
+            background: #004a8f;
+            color: white;
+            border-color: #004a8f;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 9px;
+            text-align: left;
+            font-size: 12.8px;
+            vertical-align: top;
+        }
+        th {
+            background-color: #004a8f;
+            color: white;
+            white-space: nowrap;
+        }
+        tr:nth-child(even) {
+            background-color: #f9fbfd;
+        }
+        tr.sent-row {
+            background-color: #e6f4ea !important;
+        }
+        tr.nowa-row {
+            background-color: #fee2e2 !important;
+        }
+        tr.past-row {
+            background-color: #f1f5f9 !important;
+            opacity: 0.72;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        .badge-shg {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        .badge-ind {
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+        .badge-nowa {
+            background-color: #dc2626;
+            color: white;
+        }
+        .badge-past {
+            background-color: #64748b;
+            color: white;
+        }
+        .reason-tag {
+            display: block;
+            font-size: 11px;
+            color: #b45309;
+            background: #fef3c7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+        .acc-sub {
+            display: block;
+            font-size: 11.5px;
+            color: #0f172a;
+            margin-top: 2px;
+            font-family: monospace;
+        }
+        .orig-sub {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .action-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            min-width: 175px;
+        }
+        .btn {
+            color: white;
+            border: none;
+            padding: 7px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            text-decoration: none;
+            text-align: center;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .btn-wa {
+            background-color: #25D366;
+            grid-column: span 2;
+        }
+        .btn-copy {
+            background-color: #475569;
+        }
+        .btn-nowa {
+            background-color: #dc2626;
+        }
+        .btn-sms {
+            background-color: #007AFF;
+            grid-column: span 2;
+        }
+        .btn-done {
+            box-shadow: inset 0 0 0 2px #14532d;
+            opacity: 0.9;
+        }
+        .btn-disabled {
+            background-color: #cbd5e1 !important;
+            color: #64748b !important;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+        .preview-text {
+            font-size: 12.5px;
+            color: #333;
+            max-width: 400px;
+            white-space: pre-line;
+            line-height: 1.4;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0f172a;
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+            z-index: 9999;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>Union Bank (05631) — తిరువూరు Mock Reminder</h2>
+        <span>RP/Book Keeper • Recovery Alert</span>
+    </div>
+
+    <div class="templates-grid">
+        <div class="section">
+            <label for="indTemplate">1A. సాధారణ కస్టమర్ మెసేజ్ (Individual):</label>
+            <textarea id="indTemplate" oninput="renderTable()">యూనియన్ బ్యాంక్ ఆఫ్ ఇండియా (UNION BANK OF INDIA) లోన్ రికవరీ విభాగం (Loan Recovery Cell) తిరువూరు (Eab)
+చిరునామా: {Name}
+
+విషయం: రుణం బకాయి చెల్లింపు నోటీసు – ఖాతా సంఖ్య: {AccNo}
+
+ప్రియమైన {Name} గారికి,
+మీ {Code} రుణ ఖాతా (ఖాతా సంఖ్య: {AccNo}) లో {Reason} కారణంగా రూ. {Amount} చెల్లించాల్సిన బకాయికి సంబంధించి ఈ అధికారిక నోటీసు జారీ చేయబడుతోంది.
+మా బ్యాంక్ రికార్డుల ప్రకారం, మీ రుణ ఖాతాలో వాయిదాలు చెల్లించబడక బకాయిలో (Arrears) ఉంది. ఈ మొత్తంలో అసలు వాయిదాలు మరియు వాటిపై జమ అయిన వడ్డీ కలిసి ఉన్నాయి.
+
+తక్షణమే తీసుకోవాల్సిన చర్య: తదుపరి బ్యాంక్ పరిపాలనాపరమైన చర్యలను నివారించడానికి మరియు మీ క్రెడిట్ రేటింగ్ (CIBIL స్కోర్) దెబ్బతినకుండా కాపాడుకోవడానికి, మీరు {Date} లోగా రూ. {Amount} తప్పనిసరిగా చెల్లించవలెను.
+
+చెల్లించని పక్షంలో ఎదురయ్యే పరిణామాలు: నిర్దేశించిన గడువు తేదీ లోపు చెల్లించడంలో విఫలమైతే ఈ క్రింది చర్యలు తీసుకోబడతాయని గమనించగలరు:
+- ఆలస్యపు రుసుము (Late Payment Charges): అదనపు జరిమానాలు ప్రతిరోజూ పెరుగుతూ ఉంటాయి.
+- క్రెడిట్ స్కోర్‌పై ప్రభావం (Credit Impact): మీ ఖాతా బకాయి వివరాలను క్రెడిట్ ఇన్ఫర్మేషన్ బ్యూరో (CIBIL) కు పంపడం జరుగుతుంది. దీనివల్ల భవిష్యత్తులో మీకు ఇతర రుణాలు లేదా క్రెడిట్ కార్డులు పొందే అవకాశం దెబ్బతింటుంది.
+- చట్టపరమైన చర్యలు (Legal Proceedings): రుణ ఒప్పందం నిబంధనల ప్రకారం అధికారిక రికవరీ చర్యలను ప్రారంభించే హక్కు బ్యాంకుకు ఉంది.
+మీరు ఇప్పటికే ఈ మొత్తాన్ని చెల్లించి ఉంటే, దయచేసి ఈ నోటీసును విస్మరించండి మరియు మా రికార్డుల కోసం చెల్లింపు వివరాలను (Transaction details) మాకు అందించండి. ఒకవేళ మీరు తీవ్రమైన ఆర్థిక ఇబ్బందులను ఎదుర్కొంటున్నట్లయితే, రుణ చెల్లింపుల రీ-షెడ్యూల్ (Restructured repayment schedule) గురించి చర్చించడానికి వెంటనే తిరువూరు బ్రాంచ్‌ను సంప్రదించవలసిందిగా కోరుతున్నాము.
+ఇట్లు, రికవరీ అధికారి (Recovery Officer) యూనియన్ బ్యాంక్ ఆఫ్ ఇండియా.</textarea>
+            <div class="tags-info">Tags: <code>{Name}</code>, <code>{Code}</code>, <code>{AccNo}</code>, <code>{Reason}</code>, <code>{Amount}</code>, <code>{Date}</code></div>
+        </div>
+
+        <div class="section">
+            <label for="shgTemplate">1B. SHG గ్రూప్ మెసేజ్ (RP/Book Keeper నంబర్‌కు — అమౌంట్ లేకుండా):</label>
+            <textarea id="shgTemplate" oninput="renderTable()">యూనియన్ బ్యాంక్ ఆఫ్ ఇండియా (UNION BANK OF INDIA) లోన్ రికవరీ విభాగం (Loan Recovery Cell) తిరువూరు (Eab)
+చిరునామా: {Name}
+
+విషయం: రుణం బకాయి చెల్లింపు నోటీసు – ఖాతా సంఖ్య: {AccNo}
+
+ప్రియమైన RP/Book Keeper గారికి,
+{Name} ({Code} — ఖాతా సంఖ్య: {AccNo} — {Reason}) గ్రూప్ రుణ ఖాతాలో చెల్లించాల్సిన బకాయికి సంబంధించి ఈ అధికారిక నోటీసు జారీ చేయబడుతోంది.
+మా బ్యాంక్ రికార్డుల ప్రకారం, ఈ రుణ ఖాతాలో వాయిదాలు చెల్లించబడక బకాయిలో (Arrears) ఉంది. ఈ మొత్తంలో అసలు వాయిదాలు మరియు వాటిపై జమ అయిన వడ్డీ కలిసి ఉన్నాయి.
+
+తక్షణమే తీసుకోవాల్సిన చర్య: తదుపరి బ్యాంక్ పరిపాలనాపరమైన చర్యలను నివారించడానికి మరియు క్రెడిట్ రేటింగ్ (CIBIL స్కోర్) దెబ్బతినకుండా కాపాడుకోవడానికి, గ్రూప్ సభ్యులకు తెలియజేసి {Date} లోగా బకాయిని తప్పనిసరిగా చెల్లించవలెను.
+
+చెల్లించని పక్షంలో ఎదురయ్యే పరిణామాలు: నిర్దేశించిన గడువు తేదీ లోపు చెల్లించడంలో విఫలమైతే ఈ క్రింది చర్యలు తీసుకోబడతాయని గమనించగలరు:
+- ఆలస్యపు రుసుము (Late Payment Charges): అదనపు జరిమానాలు ప్రతిరోజూ పెరుగుతూ ఉంటాయి.
+- క్రెడిట్ స్కోర్‌పై ప్రభావం (Credit Impact): ఖాతా బకాయి వివరాలను క్రెడిట్ ఇన్ఫర్మేషన్ బ్యూరో (CIBIL) కు పంపడం జరుగుతుంది. దీనివల్ల భవిష్యత్తులో ఇతర రుణాలు లేదా క్రెడిట్ కార్డులు పొందే అవకాశం దెబ్బతింటుంది.
+- చట్టపరమైన చర్యలు (Legal Proceedings): రుణ ఒప్పందం నిబంధనల ప్రకారం అధికారిక రికవరీ చర్యలను ప్రారంభించే హక్కు బ్యాంకుకు ఉంది.
+ఇప్పటికే చెల్లించి ఉంటే, దయచేసి ఈ నోటీసును విస్మరించండి మరియు చెల్లింపు వివరాలను (Transaction details) మాకు అందించండి. ఏవైనా ఇబ్బందులు ఉంటే వెంటనే తిరువూరు బ్రాంచ్‌ను సంప్రదించవలసిందిగా కోరుతున్నాము.
+ఇట్లు, రికవరీ అధికారి (Recovery Officer) యూనియన్ బ్యాంక్ ఆఫ్ ఇండియా.</textarea>
+            <div class="tags-info">Tags: <code>{Name}</code>, <code>{Code}</code>, <code>{AccNo}</code>, <code>{Reason}</code>, <code>{Date}</code></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>2. మీ Mock Excel ఫైల్ (ఉదా: dec mock.xlsx) అప్‌లోడ్ చేయండి & Date Shift ఎంచుకోండి:</label>
+        <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" onchange="handleFile(event)">
+
+        <div class="date-shift-bar">
+            <span class="shift-label">Message {Date} Shift:</span>
+            <button type="button" class="shift-btn active" id="shift-0" onclick="setDayShift(0)">Same Date (Original)</button>
+            <button type="button" class="shift-btn" id="shift-2" onclick="setDayShift(2)">-2 Days Back</button>
+            <button type="button" class="shift-btn" id="shift-3" onclick="setDayShift(3)">-3 Days Back</button>
+        </div>
+        <div class="tags-info">ప్రస్తుత తేదీ కంటే ముందు (`< Today`) ఉన్న తేదీల వారికి మెసేజ్ బటన్లు ఆటోమేటిక్‌గా బ్లాక్ అవుతాయి.</div>
+    </div>
+
+    <div id="tableSection" style="display: none;">
+        <div class="toolbar">
+            <div class="stats">
+                <div class="stat-box">మొత్తం: <span id="totalCount">0</span></div>
+                <div class="stat-box" style="background: #e0f2fe; color: #0369a1;">Eligible (Today+): <span id="validCount">0</span></div>
+                <div class="stat-box" style="background: #f1f5f9; color: #475569;">Past Date (Blocked): <span id="pastCount">0</span></div>
+                <div class="stat-box" style="background: #e6f4ea; color: #198754;">Sent: <span id="sentCount">0</span></div>
+                <div class="stat-box" style="background: #fee2e2; color: #dc2626;">No WA: <span id="noWaCount">0</span></div>
+            </div>
+
+            <div class="filters">
+                <button class="filter-btn active" id="flt-all" onclick="setFilter('ALL')">All</button>
+                <button class="filter-btn" id="flt-eligible" onclick="setFilter('ELIGIBLE')">Eligible (Today+)</button>
+                <button class="filter-btn" id="flt-pending" onclick="setFilter('PENDING')">Pending Eligible</button>
+                <button class="filter-btn" id="flt-nowa" onclick="setFilter('NOWA')">No WA (SMS List)</button>
+                <button class="filter-btn" id="flt-past" onclick="setFilter('PAST')">Past Dates</button>
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Borrower, A/c & Reason</th>
+                        <th>Mobile</th>
+                        <th>CODE</th>
+                        <th>Total Due</th>
+                        <th>Active Date</th>
+                        <th>మెసేజ్ ప్రివ్యూ</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="toastBox" class="toast"></div>
+
+<script>
+    let customerData = [];
+    let rowStatus = {};
+    let currentFilter = 'ALL';
+    let dayShift = 0;
+
+    function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        box.innerText = msg;
+        box.style.display = 'block';
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => {
+            box.style.display = 'none';
+        }, 3200);
+    }
+
+    function formatMMDDYYYY(dateObj) {
+        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        const yyyy = dateObj.getFullYear();
+        return `${mm}/${dd}/${yyyy}`;
+    }
+
+    function parseDateValue(rawVal) {
+        if (!rawVal) return { displayStr: '', dateObj: null };
+        let dt = null;
+
+        if (rawVal instanceof Date && !isNaN(rawVal)) {
+            dt = new Date(rawVal.getFullYear(), rawVal.getMonth(), rawVal.getDate());
+        } else {
+            const s = String(rawVal).trim();
+            let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+            if (m) {
+                dt = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+            } else {
+                m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+                if (m) {
+                    let p1 = parseInt(m[1], 10);
+                    let p2 = parseInt(m[2], 10);
+                    let yr = parseInt(m[3], 10);
+                    if (p1 > 12) {
+                        dt = new Date(yr, p2 - 1, p1);
+                    } else {
+                        dt = new Date(yr, p1 - 1, p2);
+                    }
+                } else {
+                    const parsed = new Date(s);
+                    if (!isNaN(parsed)) {
+                        dt = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+                    }
+                }
+            }
+        }
+
+        if (!dt || isNaN(dt)) {
+            return { displayStr: String(rawVal).trim(), dateObj: null };
+        }
+
+        return { displayStr: formatMMDDYYYY(dt), dateObj: dt };
+    }
+
+    function getShiftedDateStr(item) {
+        if (!item.dateObj) return item.origDateStr;
+        if (!dayShift) return item.origDateStr;
+        const shifted = new Date(item.dateObj.getFullYear(), item.dateObj.getMonth(), item.dateObj.getDate() - dayShift);
+        return formatMMDDYYYY(shifted);
+    }
+
+    function isPastDate(dateObj) {
+        if (!dateObj) return false;
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const itemStart = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        return itemStart < todayStart;
+    }
+
+    function setDayShift(days) {
+        dayShift = days;
+        document.querySelectorAll('.shift-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('shift-' + days).classList.add('active');
+        renderTable();
+    }
+
+    function handleFile(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const data = new Uint8Array(event.target.result);
+            const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet, { raw: false });
+
+            customerData = jsonData.map((row, index) => {
+                const getVal = (keys) => {
+                    for (let k of Object.keys(row)) {
+                        if (keys.includes(k.trim().toLowerCase())) return row[k];
+                    }
+                    return "";
+                };
+
+                const rawName = String(getVal(['borrower', 'name', 'customer name', 'customer', 'group'])).trim();
+                const accNo = String(getVal(['accno', 'account no', 'account number', 'acctno', 'a/c no'])).trim();
+                const code = String(getVal(['code', 'loan code', 'scheme'])).trim();
+                const reason = String(getVal(['mock_reason', 'reason', 'mock reason'])).trim() || 'OVERDUE';
+                const rawDate = getVal(['npa_date', 'date', 'due date']);
+                const { displayStr, dateObj } = parseDateValue(rawDate);
+                const pastFlag = isPastDate(dateObj);
+
+                const intAmt = parseFloat(String(getVal(['overdueintamt', 'int', 'interest'])).replace(/,/g, '')) || 0;
+                const nonIntAmt = parseFloat(String(getVal(['overduenonintamt', 'nonint', 'non_int', 'principal'])).replace(/,/g, '')) || 0;
+                const totalAmt = (intAmt + nonIntAmt).toFixed(2);
+
+                let rawMobile = String(getVal(['number', 'mobile', 'phone', 'mobile number'])).replace(/\D/g, '');
+                let mobile10 = rawMobile.length > 10 ? rawMobile.slice(-10) : rawMobile;
+                let mobileWA = mobile10.length === 10 ? '91' + mobile10 : rawMobile;
+
+                const isSHG = /\bshg\b/i.test(rawName) ||
+                              rawName.toLowerCase().includes('shg') ||
+                              rawName.toLowerCase().includes('swayam sahayaka') ||
+                              rawName.toLowerCase().includes('self help group') ||
+                              code.toUpperCase().includes('SHG');
+
+                return {
+                    id: index,
+                    name: rawName,
+                    accNo: accNo,
+                    code: code,
+                    reason: reason,
+                    origDateStr: displayStr,
+                    dateObj: dateObj,
+                    isPast: pastFlag,
+                    amount: totalAmt,
+                    isSHG: isSHG,
+                    mobile10: mobile10,
+                    mobileWA: mobileWA
+                };
+            }).filter(item => item.mobile10 && item.name);
+
+            rowStatus = {};
+            currentFilter = 'ALL';
+            document.getElementById('tableSection').style.display = 'block';
+            renderTable();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function setFilter(flt) {
+        currentFilter = flt;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('flt-' + flt.toLowerCase()).classList.add('active');
+        renderTable();
+    }
+
+    function getPersonalizedMessage(item) {
+        const indTemplate = document.getElementById('indTemplate').value;
+        const shgTemplate = document.getElementById('shgTemplate').value;
+        const activeTemplate = item.isSHG ? shgTemplate : indTemplate;
+        const activeDateStr = getShiftedDateStr(item);
+
+        return activeTemplate
+            .replace(/{Name}/gi, item.name)
+            .replace(/{Code}/gi, item.code)
+            .replace(/{AccNo}/gi, item.accNo)
+            .replace(/{Reason}/gi, item.reason)
+            .replace(/{Amount}/gi, item.amount)
+            .replace(/{Date}/gi, activeDateStr);
+    }
+
+    function copyMessage(id, btnElement) {
+        const item = customerData.find(d => d.id === id);
+        if (!item || item.isPast) return;
+        const msg = getPersonalizedMessage(item);
+
+        navigator.clipboard.writeText(msg).then(() => {
+            const origText = btnElement.innerText;
+            btnElement.innerText = '✓ Copied!';
+            btnElement.style.backgroundColor = '#16a34a';
+            showToast(`Message copied for ${item.name}`);
+            setTimeout(() => {
+                btnElement.innerText = origText;
+                btnElement.style.backgroundColor = '#475569';
+            }, 1500);
+        });
+    }
+
+    function handleNormalSms(id) {
+        const item = customerData.find(d => d.id === id);
+        if (!item || item.isPast) return;
+
+        const msg = getPersonalizedMessage(item);
+        const isAndroid = /Android/i.test(navigator.userAgent);
+
+        if (isAndroid) {
+            rowStatus[id] = 'SMS';
+            renderTable();
+            window.location.href = `sms:+91${item.mobile10}?body=${encodeURIComponent(msg)}`;
+        } else {
+            const payload = `Number: +91${item.mobile10}\n\n${msg}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(payload).catch(() => {});
+            }
+            rowStatus[id] = 'SMS';
+            renderTable();
+            window.open('https://messages.google.com/web', 'sms_web_tab');
+            showToast(`Copied +91${item.mobile10} & message. Paste in Google Messages Web.`);
+        }
+    }
+
+    function setStatus(id, status) {
+        const item = customerData.find(d => d.id === id);
+        if (!item || item.isPast) return;
+
+        if (rowStatus[id] === status && status === 'NOWA') {
+            delete rowStatus[id];
+        } else {
+            rowStatus[id] = status;
+        }
+        setTimeout(renderTable, 200);
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('dataTableBody');
+        tbody.innerHTML = '';
+
+        let sentCount = 0;
+        let pastCount = 0;
+        let validCount = 0;
+        let noWaCount = 0;
+
+        customerData.forEach(item => {
+            const st = rowStatus[item.id];
+            if (item.isPast) {
+                pastCount++;
+            } else {
+                validCount++;
+                if (st === 'WA' || st === 'SMS') sentCount++;
+                if (st === 'NOWA') noWaCount++;
+            }
+        });
+
+        document.getElementById('totalCount').innerText = customerData.length;
+        document.getElementById('validCount').innerText = validCount;
+        document.getElementById('pastCount').innerText = pastCount;
+        document.getElementById('sentCount').innerText = sentCount;
+        document.getElementById('noWaCount').innerText = noWaCount;
+
+        customerData.forEach((item, idx) => {
+            const status = rowStatus[item.id];
+
+            if (currentFilter === 'ELIGIBLE' && item.isPast) return;
+            if (currentFilter === 'PAST' && !item.isPast) return;
+            if (currentFilter === 'PENDING' && (item.isPast || status)) return;
+            if (currentFilter === 'NOWA' && (item.isPast || status !== 'NOWA')) return;
+
+            const activeDateStr = getShiftedDateStr(item);
+            const personalizedMsg = getPersonalizedMessage(item);
+            const encodedMsg = encodeURIComponent(personalizedMsg);
+            const waUrl = `https://api.whatsapp.com/send?phone=${item.mobileWA}&text=${encodedMsg}`;
+
+            const tr = document.createElement('tr');
+            if (item.isPast) {
+                tr.className = 'past-row';
+            } else if (status === 'WA' || status === 'SMS') {
+                tr.className = 'sent-row';
+            } else if (status === 'NOWA') {
+                tr.className = 'nowa-row';
+            }
+
+            const disClass = item.isPast ? 'btn-disabled' : '';
+
+            tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td>
+                    <b>${item.name}</b>
+                    <span class="acc-sub">A/c: ${item.accNo || '-'}</span>
+                    ${item.isSHG 
+                        ? '<span class="badge badge-shg">SHG (RP/BK)</span>' 
+                        : '<span class="badge badge-ind">Individual</span>'}
+                    ${item.isPast ? '<span class="badge badge-past">Past Date (Blocked)</span>' : ''}
+                    ${(!item.isPast && status === 'NOWA') ? '<span class="badge badge-nowa">No WA</span>' : ''}
+                    <span class="reason-tag">Reason: ${item.reason}</span>
+                </td>
+                <td>+91 ${item.mobile10}</td>
+                <td><b>${item.code}</b></td>
+                <td>${item.isSHG ? '<span style="color:#888;">Hidden</span>' : '₹' + item.amount}</td>
+                <td>
+                    <b>${activeDateStr}</b>
+                    ${dayShift ? `<span class="orig-sub">Orig: ${item.origDateStr}</span>` : ''}
+                </td>
+                <td class="preview-text">${item.isPast ? '<span style="color:#64748b;">Past date — message blocked</span>' : personalizedMsg}</td>
+                <td>
+                    <div class="action-btns">
+                        <a href="${item.isPast ? 'javascript:void(0)' : waUrl}" ${item.isPast ? '' : 'target="wa_sender_tab"'}
+                           class="btn btn-wa ${disClass} ${(!item.isPast && status === 'WA') ? 'btn-done' : ''}" 
+                           onclick="setStatus(${item.id}, 'WA')">
+                           ${(!item.isPast && status === 'WA') ? '✓ WA Sent' : 'WhatsApp'}
+                        </a>
+                        <button type="button" class="btn btn-copy ${disClass}" onclick="copyMessage(${item.id}, this)">
+                            Copy Msg
+                        </button>
+                        <button type="button" class="btn btn-nowa ${disClass}" onclick="setStatus(${item.id}, 'NOWA')">
+                            ${(!item.isPast && status === 'NOWA') ? 'Undo No-WA' : 'No WA'}
+                        </button>
+                        <button type="button"
+                           class="btn btn-sms ${disClass} ${(!item.isPast && status === 'SMS') ? 'btn-done' : ''}" 
+                           onclick="handleNormalSms(${item.id})">
+                           ${(!item.isPast && status === 'SMS') ? '✓ SMS Sent' : 'Normal SMS'}
+                        </button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+</script>
+
+</body>
+</html>
